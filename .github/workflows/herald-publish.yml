@@ -1,7 +1,8 @@
 # Herald publish — goes in the CONTENT repository as .github/workflows/herald-publish.yml, next to
 # .github/herald/herald-publish.mjs (built by `npm run herald:publisher:build` in the launcher repository).
 # Started by the Herald server (GitHub App, Actions: write). Validates, signs, commits; the server then points
-# launchers at the new commit. Repository secret: PUBLISHER_TOKEN · variable: HERALD_URL.
+# launchers at the new commit. Repository secret: PUBLISHER_TOKEN. No variable: the
+# address of the server is written below.
 # SIGNING_KEY lives in the "signing" environment (deployment branches: main only): a run on any other branch, or a
 # workflow that does not name this environment, never receives it.
 name: Herald publish
@@ -28,6 +29,11 @@ jobs:
       - name: Validate, sign and commit
         run: node .github/herald/herald-publish.mjs
         env:
-          HERALD_URL: ${{ vars.HERALD_URL }}
+          # This server decides what is signed: a repository variable could be changed without touching this file. The test
+          # content's repository works with the test server, any other one with production's
+          HERALD_URL: ${{ github.repository == 'Kyoonit/herald-test-content' && 'https://herald-staging.hemisphere-launcher.workers.dev' || 'https://herald.hemisphere-launcher.workers.dev' }}
           PUBLISHER_TOKEN: ${{ secrets.PUBLISHER_TOKEN }}
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          # A change of the pack is refused when the repository has no pack. For the first one of a NEW repository, the Owner writes
+          # its number here (this pack and no other), then takes the line off:
+          # HERALD_FIRST_PACK: '1.0.0'
